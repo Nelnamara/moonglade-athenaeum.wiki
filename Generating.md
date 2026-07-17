@@ -75,3 +75,150 @@ python pixai_gallery_backup.py --generate --task-id <id>
 
 Generated images are tagged `source='api'` — filter to them in the gallery via
 **Source → Generated**.
+
+---
+
+## Animate an image → video (`--generate-video`)
+
+Turn any catalog image into a short clip (image-to-video). Same preview/confirm safety —
+but **video is expensive** (a V4.0 5-second clip is ~27,500 credits, ~50–100× an image),
+so the preview shouts the cost, and the actual charge is read back from the server
+(`paidCredit`) after it runs. Clips download into `videos/` and catalog as `is_video`.
+
+**GUI:** the **Video** tab — paste a source image `media_id`, pick model / duration
+(5/10/15s; 15 is V4.0-only) / mode (Basic cheaper, Professional = Plus), optional audio,
+optional **End frame id** for first/last-frame interpolation, then Confirm.
+
+```bash
+# preview (free): prints the exact request + the ~credit cost
+python pixai_gallery_backup.py --generate-video --image <media_id> --prompt "she turns slowly toward camera"
+# really animate (EXPENSIVE — spends credits):
+python pixai_gallery_backup.py --generate-video --image <media_id> --prompt "..." \
+    --video-model v4.0.1 --duration 5 --video-mode professional --confirm
+# recover a finished clip for free:
+python pixai_gallery_backup.py --generate-video --task-id <id>
+```
+
+## Edit an image with words (`--edit-image`)
+
+Describe a change and let PixAI's Edit model apply it — "make it nighttime", "add a hat".
+Source can be a **catalog `media_id`** or a **local file** (uploaded automatically); pass
+`--edit-src` more than once for multi-image reference. Results catalog as `source='api'`.
+
+**GUI:** the **Edit** tab — put media_id(s) or a file path in *Source*, or click **Browse…**
+to pick a local image; type the change; set resolution/aspect/quality; Confirm.
+
+```bash
+# preview (free; local files show as placeholders, nothing uploads):
+python pixai_gallery_backup.py --edit-image --edit-src <media_id> --prompt "make it nighttime, add snow"
+# edit a LOCAL image (uploads it, then edits) — spends credits:
+python pixai_gallery_backup.py --edit-image --edit-src "C:\pics\her.png" --prompt "..." --confirm
+```
+
+## Multi-reference video (`--reference-video`)
+
+A different video mode (V4.0): drive a clip from **multiple reference images / videos / audio**
+instead of a single start frame. You cite each reference in the prompt with `@image1`, `@video1`,
+`@audio1` (they map by position). Refs can be catalog `media_id`s or local files (auto-uploaded).
+
+```bash
+# preview (free): shows the exact referenceVideo request
+python pixai_gallery_backup.py --reference-video \
+    --ref-image <id1> --ref-image "C:\pics\pose.png" \
+    --prompt "@image1 in the outfit from @image2, slow orbit"
+# really generate — a matching V4.0 card is auto-applied (0 credits); --no-card to pay instead:
+python pixai_gallery_backup.py --reference-video --ref-image <id1> --ref-image <id2> \
+    --prompt "@image1 ... @image2 ..." --confirm
+```
+
+| Flag | Meaning |
+|---|---|
+| `--ref-image` / `--ref-video` / `--ref-audio` | a reference (media_id or local file), **repeatable** — `@image1`, `@image2`, … |
+| `--prompt` | cite refs by `@imageN` / `@videoN` / `@audioN` |
+| `--duration` / `--video-mode` / `--audio` | as with `--generate-video` (15s uses 3 V4.0 cards) |
+| `--confirm` | **required** to submit |
+
+## Upload a local image (`--upload`)
+
+Get a reusable `media_id` for any local file — **free**. Useful to pre-upload once and
+reuse the id across edit/video runs.
+
+```bash
+python pixai_gallery_backup.py --upload "C:\pics\her.png"     # prints: Uploaded media_id: <id>
+```
+
+## Image → prompt (`--suggest-prompt`)
+
+Reverse a prompt out of any image (PixAI's *"Image to prompt"*). Point it at a catalog
+`media_id` or a local file (uploaded first, free) and it prints suggested prompts — a
+Danbooru-style **tag list** plus one or two **natural-language descriptions**. **Free**,
+read-only — no `--confirm`.
+
+```bash
+python pixai_gallery_backup.py --suggest-prompt 739411069833281443    # a catalog media_id
+python pixai_gallery_backup.py --suggest-prompt "C:\pics\ref.png"     # a local file (uploads first)
+```
+
+Copy a suggestion straight into `--generate --prompt "…"` to riff on an image's style.
+
+## Free cards (`--cards`) — auto-applied
+
+PixAI grants free-generation cards — **kaisuuken** (回数券, "ticket book") — through membership
+and events. Each is **locked to one model**.
+
+> **✅ Cards auto-apply — just generate.** On `--confirm`, the tool asks PixAI which of your
+> cards matches this generation (the same `check` call the website makes), attaches the
+> nearest-expiry one, and that generation costs **0 credits**. The **preview** tells you
+> up-front whether it'll be free — and the **real credit cost** (via PixAI's `task-price`
+> estimate, which spends nothing):
+>
+> ```
+> FREE: a matching card covers this -- with --confirm it costs 0 credits (saves ~1,600 credits) …
+> NO FREE CARD matches -- with --confirm this will cost ~27,500 credits.
+> ```
+
+```bash
+python pixai_gallery_backup.py --cards        # read-only: your cards, counts, model, expiry
+```
+
+Just generate on a model you have a card for — the match is automatic:
+
+| Card | Just run | 
+|---|---|
+| **Tsubaki.2** | `--generate` (default model) |
+| **Edit Pro** | `--edit-image` (default model) |
+| **Reference Pro** | `--generate --model 1948514378441961474` |
+| **V4.0 video** | `--generate-video` / `--reference-video` (5s = 1 card, 15s = 3) |
+
+Overrides: **`--no-card`** forces paying credits even when a card matches; **`--kaisuuken-id <id>`**
+forces a specific card. Cards closest to expiry are used first.
+
+
+---
+
+## The Generate drawer (web gallery, v1.9.0)
+
+Everything above also lives in the **web gallery** as a dockable drawer — click **✦ Generate**
+in the header. It is **localhost-only**: anyone browsing the gallery over the LAN can look,
+but only the owner's machine can spend credits or cards.
+
+- **Generate** — pick a base model in the pop-out browser (hover any card for a full preview),
+  attach up to 6 **LoRAs with weights**, aspect/mode/count, live credit cost with the free-card
+  check up front.
+- **Edit** — instruct edits ("make it night"), the one-click **Enhance** workflow catalog, and
+  the drag-a-box hand/face **Fixer**, in sub-tabs over one source image.
+- **Video** — first-frame / first+last / multi-reference shots; pick reference images straight
+  from your own gallery (badged `@image1…`, removable, hover to preview); typing `@image1` in
+  the prompt turns into a chip; model + duration + audio; live cost shows **FREE + how many
+  video cards you have left** when a card covers it.
+- **Tag Suggestions** — Danbooru-style autocomplete in every prompt box; **TAB** accepts.
+- **Bridges from the gallery**: right-click any thumbnail (Edit / Send to Video / Copy media id),
+  the same buttons in the lightbox, and multi-select → **Send to Video** in the bulk bar.
+- Results are downloaded and cataloged automatically (`source='api'`; videos into `videos/`),
+  so everything you make lands in your own library the moment it finishes.
+
+**The Loom** (`/loom`) is the storyboard for multi-clip video — acts, shots, cast,
+frame handoff, and per-shot **Generate** on the same engine. It has two layouts (the
+original vertical one, and a newer fixed 4-region shell with its own "draft generation"
+mode for exploring a look before assigning it to a shot) over the same project data.
+Full manual: `docs/LOOM.md` (or the ? button on the page).
