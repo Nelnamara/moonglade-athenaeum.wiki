@@ -9,8 +9,8 @@ python pixai_gallery.py --out pixai_backup --host 0.0.0.0 --https   # LAN + PWA
 python pixai_gallery.py --out pixai_backup --rebuild-thumbs         # regenerate thumbnails
 ```
 
-…or use the GUI **Gallery** tab (Launch/Stop, port, LAN, HTTPS). It's a viewer of
-`catalog.db` + your files, but can also make authenticated API calls for prune /
+…or double-click **`Serve Gallery.pyw`** for a no-console launcher. The gallery is a
+viewer of `catalog.db` + your files, but can also make authenticated API calls for prune /
 reconcile (see [Deleting & Sync](Deleting)).
 
 ## The header
@@ -21,16 +21,22 @@ A row of frosted glow-pill buttons, one hue per destination:
   [Generating](Generating).
 - **▰ The Loom** — the storyboard for multi-clip video (acts, shots, cast, frame handoff),
   at `/loom`. Also [Generating](Generating); full manual in `docs/LOOM.md`.
-- **🏆** — the Trophy Hall: achievements, points, and earnable skins. It opens as a
-  maximized overlay over the gallery, not a separate page (`Esc` closes it).
+- **🏆** — [The Folio of Honors](Folio-of-Honors): achievements, points, and earnable
+  skins. It opens as a maximized overlay over the gallery, not a separate page (`Esc`
+  closes it).
 - **🏅 Contests** — live PixAI contests. **📈 My Art** — how your published art is doing.
 - **⚙ Panel** — the Control Panel at `/panel`: maintenance jobs with live logs and progress,
   the scheduler, server Stop/Restart, branding.
 - **♡ Health** — the [collection health](Health) dashboard.
 
-**Generate**, **The Loom**, **Panel** and the balance chip are **localhost-only**. Served over
-the LAN they're hidden and the header shows a *👁 read-only LAN view* note instead — so you can
-browse and curate from a tablet while only your own machine can spend credits.
+**Everything here needs a login as of v2.0.0**, including on the machine running the server.
+Once signed in, **Generate**, **The Loom**, **Panel** and the balance chip are available from
+any device — generating from a tablet is exactly what the login was built for.
+
+The stricter tier is narrower than it used to be: the destructive Panel jobs (organize,
+dedup-apply, rebuild-thumbnails, cancel, schedule), cloud bulk-delete, and setting the API
+key or launcher icon still require a request from the server's own machine, because they
+touch local files or delete from PixAI irreversibly.
 
 ## Browsing & filtering
 
@@ -45,7 +51,14 @@ The filter bar:
 - **Source** — All / PixAI history / Generated / Imported / **Deleted on PixAI**.
 - **Collection** — filter to a named [collection](Collections).
 - **Sort** — newest/oldest, rating, aesthetic, likes, resolution.
-- Per-page selector, thumbnail-size slider, saved filter presets, privacy blur.
+- Per-page selector, thumbnail-size slider, saved filter presets, privacy blur. Saved
+  views are stored server-side, so a view saved at the desktop is in the tablet's
+  dropdown too. They belong to **your account**, not to the install — if someone else
+  has a login here, your saved searches are yours and theirs are theirs. (Your skin
+  choice, being purely cosmetic, is still install-wide.)
+- When any filter is active, the active-filter bar shows an **⬇ Export this view (CSV)**
+  link that downloads exactly the rows you're looking at. (The Control Panel's **Download
+  catalog (CSV)** is the whole-library dump.)
 
 Cards show a ▶ badge on videos and **AI** / **local** badges by source. **Videos play
 right in the lightbox** (and on the detail page), so you can browse a mixed grid of

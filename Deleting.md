@@ -6,7 +6,9 @@ in the gallery:
 - **Delete locally** — removes from your local catalog only (the cloud task is
   untouched).
 - **Delete from PixAI** — deletes the whole **task** from your account *and* removes it
-  locally, so they never drift. Localhost-only — hidden for LAN viewers.
+  locally, so they never drift. Requires a request from the machine running the server, even
+  for a signed-in account on another device: this one is irreversible on PixAI's side, so it
+  stays stricter than "signed in".
 
 > 🛟 **Local files are recoverable.** Both buttons *move* your files to a `_deleted/`
 > folder inside your backup rather than destroying them, and clear the catalog row. If
@@ -22,8 +24,9 @@ in the gallery:
 Deleting a task on PixAI doesn't touch your local backup (by design). To find and
 prune those orphans:
 
-1. GUI **Library → Reconcile Deleted** (or `--reconcile-deleted`). It pages your
-   live feed (~1–2 min) and flags catalog rows whose task is gone.
+1. Run **`python pixai_gallery_backup.py --reconcile-deleted`** (it's also the last step of
+   `--sync`, and a scheduler action). It pages your live feed (~1–2 min) and flags catalog
+   rows whose task is gone.
 2. Gallery → **Source → "Deleted on PixAI"** → select → **Delete locally**.
 
 It skips imports and anything generated in the last ~2 days (so a fresh generation
@@ -38,6 +41,9 @@ python pixai_gallery_backup.py --delete-task <taskid>  # preview deleting one ta
 
 `--delete-task` is dry-run until `--apply`, and is **cloud-only** — your local files and
 `catalog.db` are untouched. Deletion uses a baked-in persisted hash; the `--apply` flag plus
-a typed lowercase `delete` (skippable with `--yes`) are the safety mechanism. Uppercase
-`DELETE` is the *gallery's* gate; `--confirm` is a different flag entirely — it gates
-credit-spending generation, not deletion.
+typing `delete` at the confirmation prompt (case-insensitive; skippable with `--yes`) are the
+safety mechanism. Uppercase `DELETE` is the *gallery's* gate (that one **is** case-sensitive);
+`--confirm` is a different flag entirely — it gates credit-spending generation, not deletion.
+
+`READ_ONLY: true` in `config.json` blocks both of these outright, regardless of `--yes` or
+the typed confirm — see [Trust & Safety](Trust-and-Safety#the-read_only-flag).
