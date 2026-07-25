@@ -226,7 +226,8 @@ python pixai_gallery_backup.py --reference-video --ref-image <id1> --ref-image <
 
 | Flag | Meaning |
 |---|---|
-| `--ref-image` / `--ref-video` / `--ref-audio` | a reference (media_id or local file), **repeatable** — `@image1`, `@image2`, … |
+| `--ref-image` / `--ref-video` | a reference (media_id **or** a local file, uploaded for you), **repeatable** — `@image1`, `@image2`, … |
+| `--ref-audio` | a reference — **media_id only**, *not* a local file, **repeatable**. PixAI's uploader takes images and videos only, so there's nothing to upload a bare audio file as. To use audio from your own machine, put it into a video (even just a still image with the audio track) and pass that with `--ref-video`. |
 | `--prompt` | cite refs by `@imageN` / `@videoN` / `@audioN` |
 | `--duration` / `--video-mode` / `--audio` | as with `--generate-video` (15s uses 3 V4.0 cards) |
 | `--confirm` | **required** to submit |
@@ -318,8 +319,10 @@ so a tablet or second device can generate too; see [Trust & Safety](Trust-and-Sa
 what *is* restricted to the server's own machine.
 
 - **Generate** — pick a base model in the pop-out browser (hover any card for a full preview),
-  attach up to 6 **LoRAs with weights**, aspect/mode/count, live credit cost with the free-card
-  check up front.
+  attach **LoRAs with weights** up to your account's own limit (read live from your PixAI
+  membership and shown as `LORAS · n/max` — it is not a fixed number, and Generate blocks
+  rather than letting you submit over it), aspect/mode/count, live credit cost with the
+  free-card check up front.
 - **Edit** — instruct edits ("make it night"), the one-click **Enhance** workflow catalog, and
   the drag-a-box hand/face **Fixer**, in sub-tabs over one source image.
 - **Video** — first-frame / first+last / multi-reference shots; pick reference images straight
