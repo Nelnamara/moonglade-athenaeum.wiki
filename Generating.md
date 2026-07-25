@@ -82,6 +82,12 @@ python pixai_gallery_backup.py --generate --task-id <id>
 | `--priority` / `--high-priority` | `500` | 500 = standard (cheaper), 1000 = high |
 | `--no-prompt-helper` | off | use the prompt literally |
 | `--width`/`--height`/`--steps`/`--cfg`/`--batch-size`/`--seed` | 512/512/25/7/1/random | |
+| `--enlarge RATIO` | off | upscale the finished image with an upscaler network (PixAI's **Upscale** method). 0.1 steps, clamped to the biggest ratio your `--width`/`--height` allows |
+| `--enlarge-model NAME` | `R-ESRGAN 4x+ Anime6B` | which upscaler `--enlarge` runs: `ESRGAN_4x`, `R-ESRGAN 4x+`, `R-ESRGAN 4x+ Anime6B`, `SwinIR_4x`, `Lollypop` |
+| `--upscale RATIO` | off | re-render at the larger size (PixAI's **Hires** method) — adds detail rather than just resolution, allows a smaller maximum ratio, costs roughly 3× `--enlarge`. Mutually exclusive with it |
+| `--upscale-denoise` / `--upscale-denoise-steps` | `0.6` / `26` | Hires denoising (strength 0.01–0.99, steps 1–50). PixAI's own hint: strength works better between 0.4 and 0.6 |
+| `--face-fix` | off | run PixAI's face restorer over the result (their **Face Fix** booster) |
+| `--quality-tag [PREFIX]` | off | prepend a quality booster to the prompt (their **Quality Tag**; bare flag uses `Masterpiece`) |
 | `--confirm` | off | **required** to spend credits |
 | `--task-id` | — | fetch/catalog an existing task instead of creating one |
 | `--poll-timeout` | `300` | seconds to wait for a submitted task to finish before giving up (every create path) |
@@ -89,6 +95,18 @@ python pixai_gallery_backup.py --generate --task-id <id>
 
 Generated images are tagged `source='api'` — filter to them in the gallery via
 **Source → Generated**.
+
+> **The two upscale methods, and why the flag names look backwards.** PixAI's own dialog
+> labels them *Upscale* and *Hires*, but the parameters those two buttons actually send are
+> named `enlarge` and `upscale` — so the flags are named after the parameters (what
+> `--dump-params` shows you) rather than the buttons. *Upscale*/`--enlarge` runs an upscaler
+> network over the finished picture; *Hires*/`--upscale` re-renders it larger and can invent
+> new detail. **The maximum ratio is not fixed** — it falls out of an output-size ceiling, so
+> the same method offers a bigger ratio on a small image than on a large one (a 1400×784
+> image tops out at 1.9× with `--enlarge` but 1.4× with `--upscale`). Ask for more and it is
+> clamped down to what your size allows; ask on an image that is already at the ceiling and
+> the upscale is dropped rather than submitted as a pointless 1×. The web Generate drawer
+> shows the live maximum and the resulting size (`1400×784 → 1952×1096`) as you drag.
 
 ---
 
@@ -184,29 +202,29 @@ The four are clamped to what the chosen model really supports before submit — 
 Reference Pro only offers 2K/4K and has no quality knob, so out-of-range values are
 corrected (and shown in the preview) rather than rejected.
 
-## Enhance an image (`--enhance`) — one-click PixAI workflows
+## Enhance an image (`--enhance`) — art filters
 
-Run one of PixAI's own preset enhance tools on an image: a **panelplugin workflow**
-(`--workflow-id` — face fix, upscale, background removal, and similar one-click tools) or an
-**art filter** (`--filter-id`). Source is a catalog `media_id` or a local file (auto-uploaded on
-`--confirm`). Preview-only until `--confirm`, same as every other spend-capable command here.
-
-**Web:** the Generate drawer's **Edit ▸ Enhance** sub-tab lists PixAI's own curated workflow
-shelf and a search box over the rest of its ComfyUI catalog — that's the easiest way to find a
-real `--workflow-id`/`--filter-id` without guessing. `--dump-params` off a real enhance task
-(recovered via `--task-id`) also prints the exact ids and shape it used.
+Apply one of PixAI's **art filters** to an image (`--filter-id`). Source is a catalog
+`media_id` or a local file (auto-uploaded on `--confirm`). Preview-only until `--confirm`, same
+as every other spend-capable command here. `--dump-params` off a real filter task (recovered
+via `--task-id`) prints the exact ids and shape it used.
 
 ```bash
-# preview a panelplugin workflow (e.g. an upscale) on a catalog image:
-python pixai_gallery_backup.py --enhance --src <media_id> --workflow-id <id>
 # apply an art filter, with strength, spending credits:
 python pixai_gallery_backup.py --enhance --src <media_id> --filter-id filter-v1-m2 --strength 0.77 --confirm
 ```
 
+> **PixAI's one-click *workflow* tools are not available here.** Their tiled upscale,
+> background removal, line-art and relight presets run only on pixai.art itself: a task
+> submitted with an API key is accepted and queued, then cancelled about an hour later without
+> ever being started. There is no `--workflow-id`, and the web drawer's **Enhance** sub-tab
+> says the same thing. For hands and faces, use the **Fixer** instead — it goes through a
+> different endpoint and works.
+
 > **No cost preview.** Unlike every other spend-capable command in this file, `--enhance` has
 > no `--price`-style estimate before `--confirm` — PixAI's own cost-preview endpoint doesn't
 > cover this task family. Preview mode (no `--confirm`) still shows you exactly what would be
-> submitted, so you can sanity-check the workflow/filter id and source image first.
+> submitted, so you can sanity-check the filter id and source image first.
 
 ## Multi-reference video (`--reference-video`)
 
@@ -323,8 +341,9 @@ what *is* restricted to the server's own machine.
   membership and shown as `LORAS · n/max` — it is not a fixed number, and Generate blocks
   rather than letting you submit over it), aspect/mode/count, live credit cost with the
   free-card check up front.
-- **Edit** — instruct edits ("make it night"), the one-click **Enhance** workflow catalog, and
-  the drag-a-box hand/face **Fixer**, in sub-tabs over one source image.
+- **Edit** — instruct edits ("make it night") and the drag-a-box hand/face **Fixer**, in
+  sub-tabs over one source image. (The third sub-tab, **Enhance**, explains why PixAI's
+  one-click workflow tools can only be run on their own site — see `--enhance` above.)
 - **Video** — first-frame / first+last / multi-reference shots; pick reference images straight
   from your own gallery (badged `@image1…`, removable, hover to preview); typing `@image1` in
   the prompt turns into a chip; model + duration + audio; live cost shows **FREE + how many
