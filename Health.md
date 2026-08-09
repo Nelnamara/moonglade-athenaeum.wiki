@@ -1,6 +1,6 @@
 # Collection Health
 
-The **`/health`** page is your analytics dashboard over `catalog.db`:
+The **Health** overlay (the ♡ Health pill in the gallery header) is your analytics dashboard over `catalog.db`:
 
 - Storage used, **Full-meta %** and **Model known %**, missing files, uncataloged files,
   total likes.
@@ -17,21 +17,27 @@ The **`/health`** page is your analytics dashboard over `catalog.db`:
 - A prompt word-cloud.
 
 Reach it from the gallery header (**♡ Health**) or
-`http://127.0.0.1:5000/health`.
+the ♡ Health pill in the gallery header.
 
 ## Uncataloged files
 
 **Uncataloged** counts media files that physically exist in your backup folder but have
 no row in `catalog.db` at all — the mirror image of "missing files" (a catalog row with
 no file). This happens when files land on disk outside the normal backup flow. When the
-count is nonzero, `/health` shows a note pointing at the fix: the gallery's **↑ Import**
-button, or `python pixai_gallery_backup.py --import-local` from the CLI — both catalog
+count is nonzero, Health shows a note pointing at the fix: the gallery's **↑ Import**
+button, or `python moonglade_backup.py --import-local` from the CLI — both catalog
 any not-yet-known file it finds (see [Backing Up → Importing your own media](Backing-Up)).
+
+**Opening a row whose file is gone tells you that.** A catalog row can outlive its file —
+that's exactly what **Missing files** counts — and clicking through to one now says
+"Video file not found on disk." in place of the player. Images have always degraded to
+that line; videos used to draw a player over a 404 instead, which reads as a broken app
+rather than a missing file, on the one screen you reached *because* Health told you
+something was missing.
 
 ## Duplicates review
 
-**`/duplicates`** shows cross-folder duplicate copies side-by-side before you dedup
-(linked from `/health`). For the filesystem-level audit/dedup tooling, see
+**Duplicate Review** (opened from Health's Duplicates tile) shows cross-folder duplicate copies side-by-side before you dedup. For the filesystem-level audit/dedup tooling, see
 [Backing Up → Duplicate audit](Backing-Up).
 
 ## Thumbnails & health accuracy
@@ -42,7 +48,7 @@ isn't). Health resolves video/local rows by filename, so they aren't reported as
 false "missing". Regenerate thumbnails any time:
 
 ```bash
-python pixai_gallery.py --out pixai_backup --rebuild-thumbs
+python moonglade_gallery.py --out pixai_backup --rebuild-thumbs
 ```
 
 ---

@@ -31,9 +31,39 @@ anymore; if you do, it's a friendlier "That quality setting isn't available for 
 model — try Auto instead" banner in most places, or (rarer) a case the retry itself
 didn't catch. Leave Mode on **Auto** if you'd rather not think about it.
 
+## A generate/edit/video failed with a connection or timeout error
+
+Submitting is deliberately **single-attempt** (since 2026-07-26) — it is not retried for
+you, on purpose. A retry can't tell "PixAI never got it" from "PixAI got it, made it,
+charged you, and the reply was lost", so retrying could buy you a second generation. Reads
+still retry normally; only the spending calls stop. **Check the gallery (or `--account`)
+before re-submitting** — if the task did land, it will show up there, and you can recover
+it for free with `--task-id <id>` instead of paying again.
+
 ## HTTPS / SSL certificate errors
 Behind antivirus or a corporate proxy: `pip install truststore` (Python 3.10+). The
 tool uses it automatically when present.
+
+## Every image says "no url for media …"
+
+If that line appears once, PixAI genuinely doesn't have that image any more. If it appears
+for *everything*, it's almost certainly not PixAI — it's the same HTTPS interception above,
+hitting the media CDN rather than the API. That case now prints the truststore guidance
+once per run, above the flood of per-image lines, ending with:
+
+> Every image resolve will fail the same way until this is fixed — this is a local trust
+> problem, NOT PixAI missing your images. (Said once per process; every individual failure
+> is in the log.)
+
+It's said once rather than 17,000 times for the obvious reason; each individual failure is
+still recorded in the rotating log at `pixai_backup/logs/moonglade.log`, whether or not you
+ran with `-v`. The cure is the one above: `pip install truststore`, then re-run.
+
+Two details worth knowing. The API host and the media CDN are different hosts, so one can be
+trusted while the other isn't — which is why this used to look like a PixAI problem instead
+of a local one. And "once per run" is literally once per *process*: on the long-lived gallery
+server the paragraph appears on the console the first time and not again, so read the log
+there rather than waiting for it to repeat.
 
 ## The gallery shows old behavior after I updated
 After `git pull`, **restart the gallery server** so it loads the new code — Stop/Restart
@@ -46,9 +76,9 @@ just won't have a thumbnail.
 
 ## A generation isn't in the gallery yet
 Generated tasks don't always flow into `--update` instantly. Recover by id without
-spending credits: `python pixai_gallery_backup.py --generate --task-id <id>`.
+spending credits: `python moonglade_backup.py --generate --task-id <id>`.
 
 To stop it stranding in the first place, use the live push path: the web gallery
 runs a live-mirror thread automatically, and the CLI exposes the same machinery as
-`python pixai_gallery_backup.py --watch --watch-backup`, which collects each
+`python moonglade_backup.py --watch --watch-backup`, which collects each
 generation the moment it completes. Both need `websockets` — see [Setup](Setup).

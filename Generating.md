@@ -23,7 +23,7 @@ generations cost 0). Its controls map onto the same PixAI parameters:
 | Steps / CFG / Count / Seed | the obvious params | blank seed = random; dims rounded to /8 |
 | **Mode** | `inferenceProfile` | Auto (default) · Lite · Standard · Pro · Ultra |
 | **Prompt helper** | `promptHelper` | on by default; uncheck to use your prompt literally |
-| **High priority** | `priority` | off (500, cheaper) by default; on = 1000 (faster, more credits) |
+| **High priority** | `priority` | off = Turbo (500) if your membership covers it, otherwise standard (0) — both free; on = High (1000), faster and **costs extra credits** |
 
 Submit and the result drops straight into your catalog, tagged `source='api'`, and
 appears in the gallery. Submitting doesn't lock the button — PixAI itself runs
@@ -54,23 +54,44 @@ itself instead of a friendly message, see
 A LoRA can't be the **base** model. The base picker excludes LoRAs; add them via the
 **LoRAs** row.
 
+### Finding a model or LoRA
+The picker opens on **Market** — everything on PixAI. Two other places to look sit next
+to it:
+
+- **Bookmarked** — whatever you have bookmarked on pixai.art. It reads your live
+  bookmarks, so anything you bookmark on their site shows up here.
+- **Mine** — LoRAs you trained yourself. LoRAs only; you don't author base models.
+
+On Market you can also narrow by **category** (character, animal, style, realistic, pose,
+clothing, background, detail, other), by **when it was posted**, by **source**
+(PixAI-trained or brought in from elsewhere), and to models that **allow commercial use**.
+
+The filter row disappears on **Bookmarked**, and that is deliberate rather than an
+oversight: PixAI's bookmark list only supports a search term, so a category or date
+control there would look like it worked and quietly do nothing. Search still works, and if
+you have a base model selected the list is still limited to LoRAs that fit it.
+
+**If Bookmarked looks emptier than you expect**, that is usually the compatibility filter
+rather than a fault — with a base model selected, only LoRAs matching its architecture are
+shown. Clear the base model to see all of them.
+
 ## On the CLI
 
 ```bash
 # preview only (no credits):
-python pixai_gallery_backup.py --generate --prompt "a night elf druid, moonlit grove"
+python moonglade_backup.py --generate --prompt "a night elf druid, moonlit grove"
 
 # really generate (spends credits):
-python pixai_gallery_backup.py --generate --confirm \
+python moonglade_backup.py --generate --confirm \
     --prompt "..." --negative "lowres, text" \
     --model 1983308862240288769 --batch-size 1 \
     --mode standard --lora 1686550608832816741:0.7
 
 # find model / LoRA version ids:
-python pixai_gallery_backup.py --list-models "anime"
+python moonglade_backup.py --list-models "anime"
 
 # recover an already-created task by id (no new credits):
-python pixai_gallery_backup.py --generate --task-id <id>
+python moonglade_backup.py --generate --task-id <id>
 ```
 
 | Flag | Default | Meaning |
@@ -79,7 +100,7 @@ python pixai_gallery_backup.py --generate --task-id <id>
 | `--model` | Tsubaki.2 | model **version** id |
 | `--lora VERSIONID:WEIGHT` | — | repeatable |
 | `--mode` | `auto` | `auto`/`lite`/`standard`/`pro`/`ultra` — an unsupported mode auto-falls-back to the model's default and retries once instead of erroring (a rejected submit costs no credits either way); the web Generate tab does the same since 2026-07-24 |
-| `--priority` / `--high-priority` | `500` | 500 = standard (cheaper), 1000 = high |
+| `--priority` / `--high-priority` / `--low-priority` | `500` | PixAI's speed channels: `0` standard (free) · `500` Turbo, ~7.6× faster and free but **members only** · `1000` High, ~10× faster and **costs extra** · `1500` extra high. Turbo is the default and falls back to `0` on its own if the account is not a member |
 | `--no-prompt-helper` | off | use the prompt literally |
 | `--width`/`--height`/`--steps`/`--cfg`/`--batch-size`/`--seed` | 512/512/25/7/1/random | |
 | `--enlarge RATIO` | off | upscale the finished image with an upscaler network (PixAI's **Upscale** method). 0.1 steps, clamped to the biggest ratio your `--width`/`--height` allows |
@@ -95,6 +116,18 @@ python pixai_gallery_backup.py --generate --task-id <id>
 
 Generated images are tagged `source='api'` — filter to them in the gallery via
 **Source → Generated**.
+
+**`--generate --task-id` pointed at a *video* task now files it as a video.** It's an easy
+id to mispaste, and a script looping over a mixed list will do it eventually. That used to
+drop the mp4 into `images/` with the video flag left blank, so the gallery served it as a
+picture: a broken tile with an mp4 behind it, no poster frame, and none of the faststart
+remux videos need. The clip is now handed to the video path instead — `videos/`,
+`is_video=1`, poster thumbnail, faststart — and the run says so. When the task turned out to
+hold *only* video, it also names the direct route (`--generate-video --task-id <id>`); a task
+carrying both images and video just collects both. One honest caveat: on that detour the *file*
+always arrives, but the metadata is best-effort. A multi-reference task recovers its prompt
+and duration; a plain image-to-video one lands with prompt, duration and model blank and
+wants a `--backfill-full-meta` pass afterwards.
 
 > **The two upscale methods, and why the flag names look backwards.** PixAI's own dialog
 > labels them *Upscale* and *Hires*, but the parameters those two buttons actually send are
@@ -125,12 +158,12 @@ free-card check show first).
 
 ```bash
 # preview (free): prints the exact request + the ~credit cost
-python pixai_gallery_backup.py --generate-video --image <media_id> --prompt "she turns slowly toward camera"
+python moonglade_backup.py --generate-video --image <media_id> --prompt "she turns slowly toward camera"
 # really animate (EXPENSIVE — spends credits):
-python pixai_gallery_backup.py --generate-video --image <media_id> --prompt "..." \
+python moonglade_backup.py --generate-video --image <media_id> --prompt "..." \
     --video-model v4.0.1 --duration 5 --video-mode professional --confirm
 # recover a finished clip for free:
-python pixai_gallery_backup.py --generate-video --task-id <id>
+python moonglade_backup.py --generate-video --task-id <id>
 ```
 
 ### Video models and shot-mode gating
@@ -186,9 +219,9 @@ type the change, set resolution/aspect/quality, then submit.
 
 ```bash
 # preview (free; local files show as placeholders, nothing uploads):
-python pixai_gallery_backup.py --edit-image --edit-src <media_id> --prompt "make it nighttime, add snow"
+python moonglade_backup.py --edit-image --edit-src <media_id> --prompt "make it nighttime, add snow"
 # edit a LOCAL image (uploads it, then edits) — spends credits:
-python pixai_gallery_backup.py --edit-image --edit-src "C:\pics\her.png" --prompt "..." --confirm
+python moonglade_backup.py --edit-image --edit-src "C:\pics\her.png" --prompt "..." --confirm
 ```
 
 | Flag | Default | Meaning |
@@ -201,6 +234,16 @@ python pixai_gallery_backup.py --edit-image --edit-src "C:\pics\her.png" --promp
 The four are clamped to what the chosen model really supports before submit — e.g.
 Reference Pro only offers 2K/4K and has no quality knob, so out-of-range values are
 corrected (and shown in the preview) rather than rejected.
+
+**Edits made with a model Moonglade doesn't know locally still get a real name.** It
+recognizes PixAI's two edit models by name without asking anyone; anything else — a newer
+`modelId` pushed through `--params-json`, or `--task-id` recovering a chat task you made on
+PixAI's own site — used to land in the catalog as the literal word "Edit". That was worse
+than leaving it blank, because "Edit" *looks* like a resolved name: `--fix-model-names`
+counted the row as finished and never came back for it, so it stayed generic forever and
+lost which edit model actually made it. Such a row now goes through the same name lookup an
+ordinary generation does, and if that lookup can't answer, the row is left blank or holding
+the raw id — the two states `--fix-model-names` is built to pick up on a later run.
 
 ## Upscale — on the picture, not in the drawer
 
@@ -222,12 +265,14 @@ Two methods, and they are genuinely different jobs:
 and height against a pixel ceiling, so the panel tells you the real answer for the image in
 front of you — "max 2.7× for this picture" — and shows the exact output size as you drag.
 
-**Upscaling needs a model.** Normally the panel fills it in from the image itself. Two cases
-where it cannot: your catalog has not captured it yet (run `--backfill-full-meta`, and see
-[Backing up](Backing-Up)), or you imported the file from your own computer, in which case
-PixAI has no record of it and never will. Either way you can pick a model yourself — it is
-the same picker the Generate drawer uses. The panel never picks one for you, because
-upscaling under a different model changes how the picture looks.
+**You do not have to pick a model.** Normally the panel fills it in from the image itself,
+which is the better answer when it is known — Hires re-renders the picture, so the model that
+made it keeps the style. Two cases where it cannot: your catalog has not captured it yet (run
+`--backfill-full-meta`, and see [Backing up](Backing-Up)), or you imported the file from your
+own computer, in which case PixAI has no record of it and never will. Those upscale anyway,
+on the same model PixAI's own upscale uses — their dialog has no model control either. You
+can still pick one yourself if you want a different look; it is the same picker the Generate
+drawer uses.
 
 The cost is shown before you commit, and a matching free card is applied automatically, the
 same as any other generation.
@@ -298,11 +343,11 @@ instead of a single start frame. You cite each reference in the prompt with `@im
 
 ```bash
 # preview (free): shows the exact referenceVideo request
-python pixai_gallery_backup.py --reference-video \
+python moonglade_backup.py --reference-video \
     --ref-image <id1> --ref-image "C:\pics\pose.png" \
     --prompt "@image1 in the outfit from @image2, slow orbit"
 # really generate — a matching V4.0 card is auto-applied (0 credits); --no-card to pay instead:
-python pixai_gallery_backup.py --reference-video --ref-image <id1> --ref-image <id2> \
+python moonglade_backup.py --reference-video --ref-image <id1> --ref-image <id2> \
     --prompt "@image1 ... @image2 ..." --confirm
 ```
 
@@ -320,7 +365,7 @@ Get a reusable `media_id` for any local file — **free**. Useful to pre-upload 
 reuse the id across edit/video runs.
 
 ```bash
-python pixai_gallery_backup.py --upload "C:\pics\her.png"     # prints: Uploaded media_id: <id>
+python moonglade_backup.py --upload "C:\pics\her.png"     # prints: Uploaded media_id: <id>
 ```
 
 ## Image → prompt (`--suggest-prompt`)
@@ -331,8 +376,8 @@ Danbooru-style **tag list** plus one or two **natural-language descriptions**. *
 read-only — no `--confirm`.
 
 ```bash
-python pixai_gallery_backup.py --suggest-prompt 739411069833281443    # a catalog media_id
-python pixai_gallery_backup.py --suggest-prompt "C:\pics\ref.png"     # a local file (uploads first)
+python moonglade_backup.py --suggest-prompt 739411069833281443    # a catalog media_id
+python moonglade_backup.py --suggest-prompt "C:\pics\ref.png"     # a local file (uploads first)
 ```
 
 > **Images only.** This calls PixAI's own image-to-prompt endpoint, which reads back tags
@@ -365,7 +410,7 @@ and events. Each is **locked to one model**.
 > ```
 
 ```bash
-python pixai_gallery_backup.py --cards        # read-only: your cards, counts, model, expiry
+python moonglade_backup.py --cards        # read-only: your cards, counts, model, expiry
 ```
 
 Just generate on a model you have a card for — the match is automatic:
@@ -383,8 +428,8 @@ forces a specific card. Cards closest to expiry are used first.
 ## Contests (`--contests`)
 
 ```bash
-python pixai_gallery_backup.py --contests                 # live contests (read-only)
-python pixai_gallery_backup.py --contests --all-contests  # include ended ones too
+python moonglade_backup.py --contests                 # live contests (read-only)
+python moonglade_backup.py --contests --all-contests  # include ended ones too
 ```
 
 Lists PixAI's contests — name, dates, entry tag — so you can aim a generation at one.
@@ -413,16 +458,43 @@ what *is* restricted to the server's own machine.
   it submits: unlike everything else in the drawer, a fix can't be covered by a free card, so
   it always spends. Fixed images are filed under the name of the image they repaired plus a
   `fix-face` / `fix-hand` marker, so a repair sits next to its original in the folder.
+  The two edit models take different numbers of reference images (Edit Pro up to 4,
+  Reference Pro up to 10, and the picture being edited counts as one of them), so switching
+  from the roomier one to the tighter one can't keep everything you picked. **It now tells
+  you what it dropped** — "Only 3 reference images kept … 3 of your 6 references were left
+  out" — instead of thinning the strip in silence and letting you submit a paid edit
+  believing all six were still attached.
 - **Video** — first-frame / first+last / multi-reference shots; pick reference images straight
   from your own gallery (badged `@image1…`, removable, hover to preview); typing `@image1` in
   the prompt turns into a chip; model + duration + audio; live cost shows **FREE + how many
   video cards you have left** when a card covers it.
+  Multi-Reference keeps its picks in their own bank, and First Frame / First & Last have
+  nowhere to display them — so leaving Multi-Reference empties those slots on screen. It used
+  to happen wordlessly, and worst of all when you hadn't asked for it: Multi-Reference only
+  runs on the V4.0 pair, so picking any other model switches the mode for you, taking every
+  image, video and audio reference out of view with it. **Now it says what carried over** —
+  "Still held for Multi-Reference: 4 image refs, 1 video ref and the audio ref. Nothing was
+  deleted…" — because nothing *is* deleted: come back to Multi-Reference, on a model that
+  offers it, and every pick is still there.
 - **Tag Suggestions** — Danbooru-style autocomplete in the **Generate** prompt, the **Generate**
   negative, and the **Edit** instruction (not the Video tab's prompt); **TAB** accepts.
 - **Bridges from the gallery**: right-click any thumbnail (Edit / Send to Video / Copy media id),
   the same buttons in the lightbox, and multi-select → **Send to Video** in the bulk bar.
 - Results are downloaded and cataloged automatically (`source='api'`; videos into `videos/`),
   so everything you make lands in your own library the moment it finishes.
+
+**The numbers are bounded on the server, and you're told when one moved.** Because the
+drawer is login-tier, the sliders and number boxes in your browser are the only limit a
+well-behaved client honours — and anything POSTing to `/api/generate` by hand honours none,
+so a width of 999,999,999 or 999,999 steps used to go straight through to PixAI and be
+priced at whatever that produced. Width and height are now held to 64–4096, steps to 1–150,
+CFG to 1–30 and count to 1–4, the same bounds the drawer's own controls carry. When a clamp
+actually fires the response says so and the drawer raises it — "Settings were adjusted
+before submitting … steps 200 → 150 — this generation used the adjusted values." — because
+that submit is already made and already charged, and quietly billing you for a different
+generation than the one you configured is worse than the absurd number being refused. You
+can meet this from the drawer itself, not only from a hand-rolled request: a model that
+publishes wider limits of its own widens the browser field to match.
 
 **The Loom** (`/loom`) is the storyboard for multi-clip video — acts, shots, cast,
 frame handoff, and per-shot **Generate** on the same engine. It's a fixed 4-region shell

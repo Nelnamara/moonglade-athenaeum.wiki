@@ -2,7 +2,7 @@
 
 ## 1. Install
 
-Python 3.8+ (`python --version`), then:
+Python 3.9+ (`python --version`), then:
 
 ```bash
 pip install -r requirements.txt
@@ -12,7 +12,7 @@ pip install -r requirements.txt
 |---|---|
 | `requests` | all network operations (required) |
 | `pillow` | thumbnails, conversion, metadata embedding |
-| `flask` | the local web gallery (`pixai_gallery.py`) |
+| `flask` | the local web gallery (`moonglade_gallery.py`) |
 | `websockets` | `--watch` / `--watch-backup`, and the web gallery's auto-starting live-mirror thread |
 | `truststore` | optional — fixes HTTPS cert errors behind corporate proxies / AV |
 | `cryptography` (**not** in `requirements.txt` — `pip install cryptography` separately) | optional — only for the gallery's `--https` mode |
@@ -21,14 +21,21 @@ pip install -r requirements.txt
 
 ## 2. Configure — one value
 
-Copy `config.example.json` to `config.json` (git-ignored) and set **one** value:
+**In the browser (recommended):** once you've signed in (below), a fresh install with no
+key yet walks you through pasting one and running the first sync right there — an intro,
+a spot to paste the key (validated for real before it's saved), then a live sync progress
+screen. Nothing to edit by hand. Skip to [3. First run](#3-first-run) if you're doing it
+this way.
+
+**By hand (headless / scripting):** copy `config.example.json` to `config.json`
+(git-ignored) and set **one** value:
 
 ```json
 { "PIXAI_API_KEY": "your-api-key" }
 ```
 
-Generate a key at [platform.pixai.art](https://platform.pixai.art) (lifetime up to
-~2 years). It's the Bearer credential for **every** call, and:
+Generate a key at [pixai.art → Profile → Settings → API](https://pixai.art) (requires
+membership; lifetime up to ~2 years). It's the Bearer credential for **every** call, and:
 
 - **`USER_ID` is auto-resolved** from the key (via the `me` query) — no DevTools.
 - **The persisted-query hashes ship with working defaults** — nothing to capture.
@@ -52,7 +59,7 @@ optional overrides; leave them blank. More detail: [How It Works](How-It-Works).
 
 Web gallery (browse, generate, The Loom) — at [localhost:5000](http://localhost:5000):
 ```bash
-python pixai_gallery.py --out pixai_backup
+python moonglade_gallery.py --out pixai_backup
 ```
 
 **Create your login (v2.0.0+).** The gallery requires an account on every path, including on
@@ -65,26 +72,51 @@ any device.
 **Adding more accounts.** The login page offers to *create* an account only during that
 first-run bootstrap; once one account exists it goes back to sign-in only, so nobody on your
 network can register themselves — deliberate, since it's your library and your PixAI account
-behind it. To add a person or a second device after that, open **Panel → Users** and add them
-there. Any signed-in session can: every account carries equal trust, there's no separate admin
-role.
+behind it. To add a person or a second device after that, open **Panel → Users** *on the
+machine running the gallery* and add them there. **Adding an account is localhost-only.** The
+**Add user** form isn't even drawn for a browser that reached the Panel across the network,
+and a request made by hand comes back `localhost-only` (403). The reason is real rather than
+bureaucratic: a new account is a permanent key to your whole library and can spend your PixAI
+credits, so minting one sits in the same tier as removing somebody else's account or resetting
+their password — an owner-at-the-keyboard action.
+
+That's not an admin role; there isn't one. Every account carries equal trust: once signed in, any
+of them can browse, **generate, edit and run Fix**, curate, use The Loom, move things to the
+Trash and pull them back out again, and run the safe maintenance jobs — and none of them can do
+anything the others can't. What differs is *where you're sitting*, not who you are — sign
+in as yourself from a tablet and minting an account is refused exactly as it would be for a
+guest. Sit down at the server machine and the restriction lifts, whichever account you used.
+
+The only account operations that turn on a username at all are the two you aim at *yourself*:
+you may change your own password from anywhere (typing the current one), and remove your own
+account from anywhere — unless it's the last one, which is refused everywhere. That isn't a
+privilege tier either; it's the difference between acting on yourself and acting on someone else.
+
+**Resetting a password.** Usually you don't need the command line for this: the Control
+Panel's **Users** tab can change your own password from anywhere, and can reset any other
+account when you're browsing from the server machine itself — see
+[Control Panel](Control-Panel). The CLI below is the fallback for the one case the browser
+can't cover: you're locked out of the *only* account, so you can't sign in to reach the
+Panel at all.
 
 **Locked out, or resetting a forgotten password.** On the server machine,
-`python pixai_gallery_backup.py --add-web-user` prompts for a username (typed normally) and a
+`python moonglade_backup.py --add-web-user` prompts for a username (typed normally) and a
 password (hidden — never echoed) and writes the hash straight to `config.json`. It *adds or updates*, so it doubles
 as a password reset for an existing name. Companions: `--list-web-users` shows who exists,
-`--remove-web-user <name>` deletes one. (Remove the last account and the first-run bootstrap
-re-opens on the server machine — a deliberate escape hatch, not a bug.)
+`--remove-web-user <name>` deletes one — including the *last* one, which is the point: the count
+drops to zero and the first-run bootstrap re-opens on the server machine, a deliberate escape
+hatch rather than a bug. The Panel's **Remove** button deliberately won't do that from any
+address, loopback included, so emptying the roster on purpose stays a CLI act you have to mean.
 
 Prefer a double-click, no-console launcher? Use **`Serve Gallery.pyw`** — it starts the web
 gallery (and supervises it) without a terminal window.
 
 Headless:
 ```bash
-python pixai_gallery_backup.py --probe   # connection sanity check
-python pixai_gallery_backup.py --count   # how many images you have
-python pixai_gallery_backup.py --max 40  # small test download
-python pixai_gallery_backup.py           # download everything
+python moonglade_backup.py --probe   # connection sanity check
+python moonglade_backup.py --count   # how many images you have
+python moonglade_backup.py --max 40  # small test download
+python moonglade_backup.py           # download everything
 ```
 
 Everything lands in `pixai_backup/` (git-ignored). Next: **[Backing Up](Backing-Up)**.

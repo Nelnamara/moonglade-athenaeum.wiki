@@ -1,13 +1,18 @@
 # The Control Panel
 
-**`/panel`** — reached from **⚙ Panel** in the gallery header. It runs the same maintenance
-commands the CLI does, as background jobs with a live log and a progress bar, so routine
-upkeep never needs a terminal. It also holds the job scheduler, your login accounts, and
-Stop / Restart for the server itself.
+Reached from **⚙ Panel** in the gallery header. It runs the same maintenance commands the
+CLI does, as background jobs with a live log and a progress bar, so routine upkeep never
+needs a terminal. It also holds your login accounts, branding, and Stop / Restart for the
+server itself.
+
+**⚙ Panel** opens the Panel as an **overlay on top of the gallery**, not a separate
+page — click it again or `Esc` to close. Its two tabs are **Maintenance** and
+**Branding**; **Accounts**, **Trash**, and **PixAI account** (your cards, coupons and
+credit ledger) are their own tiles inside Maintenance, each opening as a further overlay
+on top of the Panel itself. The auto-sync schedule lives in the job console's **Ledger**
+view. (The old separate `/panel` page retired with the classic interface, 2026-08-08.)
 
 Like every page in the gallery, it needs a login (see [Setup](Setup)).
-
-Two tabs: **Maintenance** and **Users**.
 
 ## Library at a glance
 
@@ -18,7 +23,7 @@ still does that, for scripting).
 
 ## Running a maintenance job
 
-Click a button and the job starts as a background run of `pixai_gallery_backup.py`:
+Click a button and the job starts as a background run of `moonglade_backup.py`:
 
 - **One job runs at a time.** While one is running the other buttons are disabled, and a
   second request comes back with *"a job is already running"*.
@@ -45,9 +50,15 @@ The buttons are grouped exactly as the risk splits.
   different ids.
 - **Verify `_duplicates/` is safe to delete** — confirms every quarantined file is
   byte-identical to a surviving copy, and flags orphans, before you empty the folder.
-- **Rebuild the Similar index (slow, needs pixeltable)** — re-embeds the visual-similarity
-  index used by **✧ Similar** in the gallery. No network; needs the optional
-  `pixeltable` install.
+- **Top up the Similar index (adds only what's missing)** — embeds any images the
+  visual-similarity index doesn't have yet and leaves everything already in it alone.
+  **This is the one you normally want.** It can't lose existing work, and if a previous
+  build was interrupted it carries on from where that stopped instead of starting over.
+  No network; needs the optional `pixeltable` install.
+- **Rebuild the Similar index (slow, needs pixeltable)** — drops the index and re-embeds
+  **every** image from scratch. Reach for this only when the index is actually *broken*
+  (wrong or duplicated results), not merely incomplete — on a large library it takes
+  roughly three times as long as a top-up and discards whatever was already there.
 - **Organize — preview (dry run)** and **Dedup — preview (dry run)** — show the plan
   without moving anything.
 - **Sync published-artwork metadata (full re-walk)** — merges titles, tags, likes and
@@ -115,7 +126,7 @@ Tick **Enabled**, pick a job under **Run**, pick an interval under **Every** (1 
   Scheduler at the CLI instead:
 
 ```bash
-python pixai_gallery_backup.py --out pixai_backup --update
+python moonglade_backup.py --out pixai_backup --update
 ```
 
 - Saving the schedule (like the destructive jobs) requires a request from the server's own
@@ -155,16 +166,63 @@ come back after a restart.
 
 The **Users** tab lists your gallery login accounts.
 
-- **Add user** — username, password, confirm. Duplicate usernames are refused outright
-  rather than quietly resetting an existing account's password.
+- **Add user** — username, password, confirm. Appears **only when you're using the browser on
+  the server machine itself**; a LAN session gets a short note where the form would be, and a
+  request made by hand comes back `localhost-only` (403). A new account is a permanent key to
+  the whole library and can spend your PixAI credits, so creating one is an
+  owner-at-the-keyboard action rather than something any open tab can do. Duplicate usernames
+  are refused outright rather than quietly resetting an existing account's password.
 - **Remove** — takes effect immediately: that account is signed out on every device at once.
-- The **last remaining account can't be removed** from here — that would lock every remote
-  device out until someone signed in on the server machine to bootstrap a new one.
+  Removing **your own** account works from anywhere *unless it's the only account left* (see the
+  next bullet — the button is still drawn on your own row, so on a single-account install this is
+  the refusal you'll actually meet); removing **someone else's** is restricted to the server
+  machine, for the same reason **Add user** is. (Signing yourself out of your own account can
+  only cost you; evicting another account is the other half of the same mint-yourself-a-login
+  problem.)
+- The **last remaining account can't be removed** from here — from *any* address, loopback
+  included, because that would leave the gallery with nobody able to sign in. To deliberately
+  take the count to zero and re-open the first-run bootstrap, use `--remove-web-user` on the
+  server machine; that's the escape hatch, and it's CLI-only on purpose.
+- **Your password** — change your own from anywhere, including a tablet on the LAN. You have
+  to enter your current password to prove it's you.
+- **Reset password** — appears next to each *other* account, and only when you're using the
+  browser **on the server machine itself**. It sets a new password without needing the old
+  one, which is what makes it a recovery path rather than a convenience.
 
-Every account has equal access (browse, generate, maintenance); there's no separate admin
-tier. Locked out, or need a password reset? That's the CLI's job — see [Setup](Setup).
+Reading the roster is not restricted — every signed-in session sees who exists. It's changing
+the roster that needs the server machine.
+
+There's no separate admin tier: every account has equal access to the gallery itself (browse,
+generate, edit, Fix, curate, The Loom, the safe maintenance jobs), and no account holds a power
+another one lacks. The line that actually exists is *where you're sitting*, not who you are —
+adding an account, removing someone else's, resetting their password, the destructive jobs above,
+emptying the Trash, deleting from your PixAI account, and writing the API key or library folder
+all need the machine hosting the gallery, and they refuse the owner's own account just as firmly
+when it's signed in from a tablet.
+
+The two operations that *do* turn on a username — changing your own password, removing your own
+account — aren't a privilege either: what varies is whose account is being changed, not what your
+login is allowed to do. `tests/test_route_tiers.py` is what keeps this page honest; it enumerates
+every route the app actually registers and fails the build if one doesn't declare and enforce its
+tier against a live LAN request.
+
+**Why the reset button is local-only.** Being at the server machine is the proof of identity
+here — it's doing the job an emailed reset link does for a hosted app. That's also why there's
+no *"forgot password?"* link on the login page and no email anywhere in Moonglade: without an
+out-of-band channel, a logged-out reset would let anything on your network reset your account.
+So recovery is three cases:
+
+- **You know your password** → change it from anywhere, here in **Users → Your password**.
+- **You forgot it** → someone at the server machine resets it, **Users → Reset password**.
+- **It's the only account and you forgot it** → `--add-web-user` on the server machine, whose
+  add-or-update behaviour still doubles as a reset. See [Setup](Setup).
 
 ## Where jobs are recorded
+
+If the app is closed or the machine restarts while a job is running, that job is marked
+**Interrupted** the next time the server starts, rather than sitting at "running" forever.
+Nothing is corrupted when that happens — just start it again. (A top-up will pick up where the
+interrupted one left off.)
 
 Every panel job also writes to the shared activity log, so the paper trail survives a page
 reload: open the **Activity** button in the gallery (bottom-left, also in The Loom) to see
@@ -183,6 +241,15 @@ the job went into the queue — it is not a countdown, and there is no percentag
 bar, because PixAI does not report progress on a running task at all. A job that stays
 unstarted long enough is marked **stale** with an explanation; PixAI cancels and refunds
 tasks it never starts at about 60 minutes.
+
+**That live Time Spent stops when the job does.** It only ever ticks while the job is
+actually running, and it's re-checked on every poll rather than decided once when you opened
+the popover — so leaving the popover open across a finish now leaves the real final duration
+on screen. It used to keep counting: a second after the true figure rendered, the clock
+overwrote it with an ever-growing "X so far" for a job that was already done. On a panel
+whose whole purpose is telling a slow generation from a stuck one, an elapsed time that
+never stops is worse than no elapsed time. (If a **stale** job is later heartbeated back to
+running, the clock simply starts again — that status isn't final server-side.)
 
 ## This build
 

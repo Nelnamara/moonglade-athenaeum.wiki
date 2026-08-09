@@ -7,12 +7,13 @@ on the same PixAI video engine.
 Open it from the gallery header (**▰ The Loom**) or go to `/loom`:
 
 ```bash
-python pixai_gallery.py --out pixai_backup      # then http://127.0.0.1:5000/loom
+python moonglade_gallery.py --out pixai_backup      # then http://127.0.0.1:5000/loom
 ```
 
 You need to be signed in, exactly like the rest of the gallery — so the Loom works from a
-tablet on your LAN too. It's a dense four-panel tool, so the header button is hidden at
-phone widths.
+tablet on your LAN too. The header button is there at every screen width, phones included.
+It's a dense four-panel tool, so **turn a phone to landscape** — portrait works but is
+cramped.
 
 It is also deliberately **engine-agnostic**: every shot can hand you its assembled prompt
 via **Copy shot**, so you can plan here and render somewhere else.
@@ -50,7 +51,8 @@ Both side rails collapse to an icon strip; clicking an icon re-opens the rail on
 
 **+ New act** adds a chapter; **+ Add shot to \<act\>** adds a card to it. Each card carries
 its code, title, mode, duration and a status badge, plus small controls to move it up/down,
-duplicate it, delete it, or move it to another act. **Double-click a card** to open
+duplicate it, delete it (it asks first — a card carries its prompt, cast, frames and any
+rendered result, and there is no undo), or move it to another act. **Double-click a card** to open
 [Deep Focus](#deep-focus).
 
 The **reel bar** in the Timeline drawer draws one colored segment per shot, sized by
@@ -106,19 +108,42 @@ instead of a button.
 References live once and get cited everywhere. Add them with **+ add from gallery** (one
 image or video from your catalog) or **↖ Import collection** (a whole
 [collection](Collections) at once), and they're tagged **`@image1`, `@video1`, `@audio1`**
-in tag order. Write those tags into a shot's prompt to cite them; the **lock** checkbox
-marks a member as the consistency anchor ("maintain exact appearance") instead of a loose
-reference.
+in tag order. That stored tag is the member's *project-wide name*; what a given **shot**
+actually cites them as is positional, and the two have no reason to match — a shot's
+Opening Frame is always `@image1` and its Closing Frame `@image2` (in the modes that use
+one: First & Last and Multi-Reference), so cast and extra references number from `@image3`.
+The panel shows both when a shot is bound: the editable `@tag` you named them with, and a
+read-only `→ @imageN` beside it — the number that shot's prompt and generator really use.
+A **reference budget** line above the rows keeps the arithmetic honest: PixAI takes six
+images, attached frames claim theirs first, and anything past the remainder is marked
+rather than silently trimmed. Write tags into a shot's prompt to cite members; the **lock**
+checkbox marks a member as the consistency anchor ("maintain exact appearance") instead of
+a loose reference.
 
 With a shot selected, clicking a cast card toggles that member into or out of that shot.
+
+A cast member can only be *cited* in a shot that actually has a picture for them, so one you
+have added to a shot but not yet given an image is left out of that shot's assembled prompt
+rather than referenced by a tag with nothing behind it. The shot card says so — a small
+**"…: no image"** badge naming who — so it is visible while you build rather than discovered
+in the output.
 
 **🎨 Project look** is a collapsible textarea at the top of the panel. Whatever you write
 there is appended to *every* shot's assembled prompt as `Look (consistent across the film):
 …` — a style or grade you want held across the whole piece, written once.
 
 The second tab, **Footage**, is different: it's a grid of *this project's own* rendered
-shots. Its **⤓ Browse library** button and the drag-and-drop zone below it both add media in
-as a **cast** reference (a picked video becomes `@video`, a dropped image becomes `@image`).
+shots. Its **⤓ Browse library** button imports an already-rendered video from your gallery
+**straight onto the board as a real, placeable shot** — not as a reference. That's the
+Footage tab's whole purpose: "bring this video in", not "cite it in a prompt". Cast & Assets
+keeps its own separate **+ add from gallery** button for the reference use case. The
+drag-and-drop zone below takes local *image* files, which land as `@image` references.
+
+When you import a finished video this way, the Loom pulls its **first and last frame out of
+the clip itself** and fills the shot's opening and closing frames with them — so an imported
+shot looks like any other in Deep Focus, and its closing frame can hand off to the next shot's
+opening frame just like a shot you rendered here. The card appears straight away; the two
+frames catch up a second or two later.
 
 ## Generating a shot
 
@@ -158,7 +183,7 @@ Select a shot that has rendered and pull the Timeline drawer to **full** — tha
 clip actually plays:
 
 - Hover the preview to scrub; **⏸/▶** toggles playback, **⏪ / ⏩** nudge by 0.25s.
-- Drag the in/out handles to **trim** non-destructively — both Play and Export honor it.
+- Drag the in/out handles to **trim** non-destructively — both Play and Render honor it.
 - **✂ Split** cuts the shot in two at the playhead.
 - **⛶ Crop** — drag a rectangle over the preview; it's applied on export.
 
@@ -207,10 +232,44 @@ Restoring either file **always creates a new storyboard** — your open board is
 overwritten. Importing a bundle also catalogs any media this machine doesn't already have,
 so a board moved between machines arrives with its images and clips intact.
 
-Don't confuse that menu with the top bar's **↓ Export**, which is the actual render: it
-trims and stitches every finished shot into one 720p mp4 via ffmpeg (with progress, and a
-Stop button). That one needs **ffmpeg on your PATH** — without it the export refuses and
-tells you so.
+**When the bundle can't find a file, it names it.** A shot can reference a clip that was
+moved, deleted, or rendered on another machine and never synced. The zip still exports —
+a partial bundle is still worth having — and a dialog then lists what didn't travel, by the
+same `A·01` shot codes the board shows, rather than handing you a count and leaving you to
+diff every reference against the zip's `media/` folder by hand. If a great many are missing
+the dialog lists what it can and ends with "+N more, not listed here" — but the **complete**
+list always rides inside the zip, as a `missing_media` entry in `project.json` — each id
+alongside every place it
+was referenced from, whether that's a shot's result, one of its frame slots, or a cast entry
+— so it survives the download and reaches whoever you hand the bundle to.
+
+That menu is for project *files*. The top bar's **⇩ Render** is the video: it trims and
+stitches every finished shot into one 720p mp4 via ffmpeg (with progress, and a Stop
+button).
+
+### What the render needs
+
+- **ffmpeg on your PATH** — required. Without it the export refuses and tells you so.
+- **ffprobe — strongly recommended, and it ships with the full ffmpeg build.** It's what
+  reads a clip's real length and whether it has any sound. Without it (some minimal ffmpeg
+  builds omit it) the export still runs, but every clip reads as silent and no length is
+  measurable, so as soon as one shot has no out point of its own the cut is muxed with **no
+  audio track at all**. The dialog says so in amber, right above the Download button, and
+  names ffprobe — rather than handing you a quietly silent file and filing the reason in a
+  log you have no reason to open. Dropping the track isn't a compromise: the whole track was
+  going to be synthesized silence anyway, so a file with no track sounds identical — and
+  can't drift.
+
+Setting aside the obvious refusals — no ffmpeg, no finished shots to export, or an export
+already running — there is exactly one case where the audio handling refuses instead of
+degrading: **some shot has real audio, and another shot's length can't be measured.**
+Silence has no natural end, so
+each silent segment needs a number — either its own out point or a real measurement. Guess
+one and the concatenated audio doesn't merely mute that shot's tail; every later shot's
+sound starts early and stays early for the rest of the cut. Rather than hand you a file that
+looks finished and desyncs after the first shot, it names the shot and asks you to set its
+out point (which supplies the length exactly) or fix the file. Since real audio was detected
+somewhere, ffprobe is demonstrably working, so that one file is the suspect.
 
 ## Where to go next
 
