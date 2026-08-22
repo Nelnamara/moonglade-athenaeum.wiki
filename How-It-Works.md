@@ -68,7 +68,7 @@ pixai_backup/
 ├─ 2024-03/           organize: month folders, descriptive names
 ├─ videos/  imported/ backed-up + imported media
 ├─ gallery/thumbs/    768px JPEG thumbnails (immutable cache)
-├─ branding/          marks, frames, badge thumbs (machine-local)
+├─ gallery/cache/     regenerable caches — e.g. Folio badge thumbnails (machine-local)
 ├─ loom/              the Loom's storyboard store + exports
 ├─ _duplicates/       quarantine from --dedup (reversible)
 ├─ _deleted/          quarantine from a gallery delete (reversible)
@@ -98,7 +98,7 @@ not part of an `out_dir` backup; a fresh machine rebuilds it rather than restori
 5. **`find_files_for_media_id` recognizes both naming layouts** — but it isn't one shared
    matcher yet. Only the gallery calls it today; resume, the audit, and `--organize` each still
    walk the tree independently with their own exclusion set. Consolidating onto a single matcher
-   is open work, not yet done (see `docs/architecture.md`'s Invariants section for specifics).
+   is open work, not yet done.
 
 ## Testing
 Run `python -m pytest -q` from the repo root — pure functions, filesystem, catalog,

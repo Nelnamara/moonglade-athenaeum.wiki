@@ -10,20 +10,38 @@ One page, plain language, for anyone deciding whether to hand this tool their Pi
   behind it). Nothing spends silently in the background. (The **art filters** on the Edit tab are
   not in this list: they are gradient composites applied in your own browser, and they make no
   network request and cost nothing.)
+
+  **A free card is used when it covers the whole job, and the price you see is the price you
+  pay.** Image and edit cards cover one generation each; a video card is a book of tickets and a
+  clip costs one per 5 seconds (5s = 1, 10s = 2, 15s = 3). When you hold enough, the clip is free
+  and the preview reads "uses N of H cards". When you don't, **no card is used and the clip costs
+  the full credit price** — nothing is partly applied — and the preview says exactly that. It is
+  not refused: matching the website, Generate still spends if you click, and The Loom's batch
+  confirm counts tickets against your pool and names which shots will spend before you confirm.
+  The guarantee is honesty, not refusal: a paid clip is never shown as free. Details and the
+  exact preview wording are in [Generating → Free cards and videos](Generating#free-cards-and-videos).
 - **Delete a task from your PixAI account** — irreversible on PixAI's side. Gated behind
   `--apply` plus typing the word `delete` on the CLI (skippable with `--yes` only if you pass
   it explicitly), or typing `DELETE` in the gallery's confirm dialog.
 - **Claim your own daily rewards** (credits/stamina) — a routine entitlement, not something
   that costs you anything, but it's still a real account change, so it's covered by the same
   guarantees below.
-- **Read** your generation history, account/credit balance, and free-card status.
+- **Read** your generation history, account/credit balance, and free-card status (including
+  how many video tickets each card holds — `--cards`).
 
 ## What it will never do
 
 - **Move money.** There is no payment or subscription code path in this tool at all — not
   behind a flag, not commented out, not planned. `--account` only ever *reads* your
   credits/membership status.
-- **Touch anyone's account but yours.** Every request rides your own API key.
+- **Touch anyone's account but yours.** Every request rides your own API key — or, if you
+  turn on **Mirror to PixAI website** (Control Panel ▸ Maintenance), your own logged-in
+  browser session, read from a browser signed in to PixAI on the server machine. That
+  session is read locally and never leaves that machine; the tile shows how many days it has
+  left, never the credential itself. And it's a hard switch, not a preference: when
+  mirroring is on and the session isn't usable, the submit **refuses and spends nothing** —
+  it never quietly falls back to your API key and files the piece somewhere you didn't
+  ask. `python moonglade_backup.py --mirror-check` verifies the session without spending.
 - **Charge you twice for one generation.** A submit is sent **once**, never re-sent. That
   sounds obvious, but it isn't free: the tool retries ordinary *reads* when the network
   hiccups, and until **2026-07-26** a submit was treated the same way. The danger is that a
