@@ -24,7 +24,9 @@ A row of frosted glow-pill buttons, one hue per destination:
 - **🏆** — [The Folio of Honors](Folio-of-Honors): achievements, points, and earnable
   skins. It opens as a maximized overlay over the gallery, not a separate page (`Esc`
   closes it).
-- **🏅 Contests** — live PixAI contests. **📈 My Art** — how your published art is doing.
+- **🏅 Contests** — live PixAI contests. **📈 My Art** — how your published art is doing; each
+  piece shows its visibility (Public / Private) and an amber **Sensitive** mark when PixAI has
+  flagged it, so a moderated work is no longer shown as a plain "Public".
 - **⚙ Panel** — the Control Panel overlay: maintenance jobs with live logs and progress,
   the scheduler, server Stop/Restart, branding.
 - **♡ Health** — the [collection health](Health) dashboard.
@@ -134,7 +136,7 @@ images and videos with the arrow keys without leaving the overlay.
   lightbox, for the 48 closest images in your catalog. Images only. Needs the optional
   CLIP index — `pip install pixeltable`, then build it once with
   `python moonglade_backup.py --rebuild-similar` (run that while the gallery isn't
-  serving Similar queries — both use the same embedded database). Without the index the
+  serving Similar queries — both use the same embedded database). To top up an existing index with only the images it lacks rather than rebuilding from scratch, use `--sync-similar` (the incremental counterpart). Without the index the
   panel just tells you so; nothing else breaks.
 
 Scroll position and your selections are preserved when you open an image and come
