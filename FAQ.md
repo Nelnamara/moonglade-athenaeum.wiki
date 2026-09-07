@@ -48,6 +48,16 @@ appears as a centred panel, with finger-sized dock and close buttons. (Before 20
 drawer left a dead strip down one side and the model browser opened half off the top of the
 screen — if that is what you remember seeing, update.)
 
+**How the phone's Back gesture behaves.** Anything the phone opens *over* your library —
+a picture full-screen, a picture's own record, anything from the **☰** menu, the Folio, the
+contact sheet, the contest entry screen, and the drill-ins inside Branding, the composer's
+Advanced and Duplicates — closes on one Back, leaving whatever was underneath it standing.
+Two things stacked take two presses, one each. With nothing open, Back leaves the app, the
+same as any other page. Bottom sheets (Sort, Advanced Search, Actions, the menu) are the
+exception on purpose: they dim the screen and close when you tap outside them, so Back is
+not their way out. (Before 2026-09-06 only the lookalikes view held its place, and Back from
+anything else walked straight out of Moonglade — if that is what you remember, update.)
+
 **As of v2.0.0 this needs a login, and a signed-in device can do real work.** The gallery
 requires an account on every path — including on the machine running it. Sign in from your
 phone and you can browse *and* generate, which is the point: the login exists so tablet
@@ -118,6 +128,13 @@ shows what your machine's last restart took. When the third tick lands the windo
 itself and the version at the foot of the sidebar is the new one. If the update is refused
 or fails, the refusal appears in the same window in place of the progress bar rather than
 as a message you might miss.
+
+**You get a receipt when the app comes back.** After the reload a small note sits in the
+corner — *"Updated to v3.8.1"* — and stays until you close it, so you don't have to go back
+into the Control Panel to find out whether it landed. It is checked rather than assumed: it
+appears only when the version the app is really running is the one you were promised, an
+update that failed or was rolled back says nothing at all, and it appears once — reloading
+the page again does not bring it back.
 
 The one-click path needs the managed launcher (**`Serve Gallery.pyw`**) — without it the
 server would stop instead of restarting into the new version — and a clean checkout on
